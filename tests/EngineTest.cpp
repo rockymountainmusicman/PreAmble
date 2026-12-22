@@ -6,6 +6,7 @@
 #include <complex>
 #include <cstdio>
 #include <cstring>
+#include <limits>
 #include <memory>
 
 using namespace preamble;
@@ -112,10 +113,25 @@ int main (int argc, char** argv)
     CHECK (at (mSingle, 50, 12).h3 > 2 * at (mSingle, 1000, 12).h3, "iron works hardest in the lows");
     CHECK (at (mModern, 1000, 28).thd < 0.12, "Ridgeline Modern: 0.1%% at +28 dBu (%.3f%%)", at (mModern, 1000, 28).thd);
 
+    // ---- the same sound at every sample rate, and with sides that do not leak into each other
+    for (int m = 0; m < kModels; ++m)
+    {
+        const double lev = dbuToPeak (models()[(size_t) m].clip - 3); double thd[3], top[3]; int k = 0;
+        for (double sr : { 44100.0, 48000.0, 96000.0 })
+        {
+            auto p = make (m, sr); thd[k] = distortion (run (*p, sine (1000, 1.2, lev, sr)).first, 1000, sr).thd;
+            top[k++] = db (tone (run (*make (m, sr), sine (15000, 1.2, 0.01, sr)).first, 15000, sr), 0.01);
+        }
+        CHECK (std::abs (thd[0] / thd[2] - 1) < 0.1 && std::abs (thd[1] / thd[2] - 1) < 0.1, "%s: distortion by rate %.4f %.4f %.4f", models()[(size_t) m].name, thd[0], thd[1], thd[2]);
+        CHECK (std::abs (top[0] - top[2]) < 0.4 && std::abs (top[1] - top[2]) < 0.4, "%s: 15 kHz by rate %.2f %.2f %.2f", models()[(size_t) m].name, top[0], top[1], top[2]);
+        auto p = make (m); Buf l = sine (300, 0.5, 0.5), r (l.size(), 0.0f); p->process (l.data(), r.data(), (int) l.size()); float leak = 0; for (auto s : r) leak = std::max (leak, std::abs (s));
+        CHECK (leak < 1e-6f, "%s: nothing leaks to the right (%.2g)", models()[(size_t) m].name, leak);
+    }
+
     // ---- filters, EQ and switches do what the panel says
     auto resp = [] (int m, std::vector<std::pair<int, float>> set, double hz) { auto p = make (m); for (auto& s : set) setLocal (*p, s.first, s.second); restart (*p); return p->responseDb (hz) - make (m)->responseDb (hz); };
     CHECK (std::abs (resp (mBroadcast, { { cCastFilter, 1 } }, 120) + 3) < 0.5, "broadcast filter at 120");
-    CHECK (resp (mBroadcast, { { cCast3k, 1 } }, 8000) < -14, "3k only");
+    CHECK (std::abs (resp (mBroadcast, { { cCastSoft, 1 } }, 15000) + 6) < 0.5 && resp (mBroadcast, { { cCastSoft, 1 } }, 3000) > -0.7, "soft top: from 3 kHz, 6 dB down at 15 kHz");
     CHECK (std::abs (resp (mLathe, { { cLatheHigh, 4 } }, 8000) + 3) < 0.7 && resp (mLathe, { { cLatheHigh, 4 } }, 16000) < -15, "steep high cut (%.1f, %.1f)", resp (mLathe, { { cLatheHigh, 4 } }, 8000), resp (mLathe, { { cLatheHigh, 4 } }, 16000));
     CHECK (std::abs (resp (mThorn3, { { cThornLowCut, 3 } }, 80) + 18) < 1.5, "18 dB per octave (%.1f)", resp (mThorn3, { { cThornLowCut, 3 } }, 80));
     CHECK (std::abs (resp (mThorn3, { { c3Mid, 18 }, { c3MidF, 1 } }, 1200) - 18) < 0.3, "mid boost");

@@ -33,9 +33,9 @@ Point at a knob to read its value. Double-click it to reset it. The In and Out m
 - **Alderhaus Single.** One fixed-gain stage, so its knob is *Drive*, the level into it. Low cut at 40, 80 or 160 Hz.
 - **Alderhaus Measure.** The cleanest of them: no filters, a wide response, 1 dB steps.
 - **Alderhaus Lathe.** Two stages with steep cuts for disc cutting: low cut 30, 60, 120 Hz; high cut 15, 12, 10, 8 kHz.
-- **Alderhaus Broadcast.** Two stages with speech filters at 120 and 300 Hz (*Both* uses the two together). *3k only* removes
-  everything above 3 kHz. *Band limit* is the broadcast range, 40 Hz to 15 kHz: switch it off for the full range.
-- **Alderhaus Summit.** The most gain, 0 to 80 dB, and the most colour at the top of it.
+- **Alderhaus Broadcast.** Two stages with speech filters at 120 and 300 Hz (*Both* uses the two together). *Soft top* rolls
+  the highs off gently from 3 kHz. *Band limit* is the broadcast range, 40 Hz to 15 kHz: switch it off for the full range.
+- **Alderhaus Summit.** Up to 80 dB of gain, and the most colour at the top of it.
 
 **The solid state models**
 
@@ -54,7 +54,8 @@ bands get narrower as you push them. *EQ* takes the bands out and leaves the cut
 ## Good to know
 
 - 0 dBFS stands for +22 dBu, so a track around -18 dBFS sits at the usual studio level.
-- There is no latency.
+- There is no latency for your DAW to make up. The sound does come out one to two samples late, so if you blend it with an
+  untouched copy of the same track, expect the very top of the highs to dull a little.
 - At 44.1 and 48 kHz, driving the solid state models far into clipping with very bright material leaves some aliasing. Working at
   96 kHz reduces it.
 - Presets: 24 come with the plugin. **Save** keeps your own in Documents / uFx Presets / PreAmble. A factory preset leaves Input and

@@ -129,7 +129,7 @@ inline Coef fit (const Proto& p, double sr)
     c.b0 = 0.5 * (W + std::sqrt (std::max (0.0, W * W + B2)));
     c.b1 = 0.5 * (r0 - r1);
     c.b2 = c.b0 > 1e-12 ? -B2 / (4 * c.b0) : 0;
-    return w0 > 0.2 * kPi && p.n0 > 0 && p.n1 > 0 && protoMag2 (p, p.hz) < 1000 ? refine (p, sr, c) : c;
+    return w0 > 0.2 * kPi && p.n0 > 0 && (p.n1 > 0 || p.n2 == 0) && protoMag2 (p, p.hz) < 1000 ? refine (p, sr, c) : c;
 }
 
 // A cut is fitted as the boost it mirrors and turned upside down (the sections are minimum phase, so the inverse is

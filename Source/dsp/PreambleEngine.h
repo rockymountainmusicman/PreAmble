@@ -57,7 +57,7 @@ inline const std::array<ModelInfo, kModels>& models()
         { "broadcast", "Alderhaus Broadcast", "Valve microphone amplifier",    "Two valve stages with the band limits and speech filters of a radio house.",
           46, 10, 76, 18, 0.50, 0.12, 0.25, 0.30, 0.12, 12, 0.60, 12, 0.6, 2.0, -121 },
         { "summit",    "Alderhaus Summit",    "High-gain valve amplifier",     "The most gain of the family. It thickens steadily as you climb.",
-          46, 0, 80, 16, 0.45, 0.16, 0.35, 0.40, 0.15, 12, 0.70, 12, 0.5, 2.4, -121 },
+          46, 20, 80, 16, 0.45, 0.16, 0.35, 0.40, 0.15, 12, 0.70, 12, 0.5, 2.4, -121 },
         { "foxglove",  "Foxglove Desk",    "Transistor console preamp",     "Forward and larger than life: a rising top, odd harmonics and a touch of fizz.",
           40, 10, 60, 27, 0.70, 0.02, 0.0,  0.05, 0.30, 20, 0.50, 20, 0.6, 1.8, -124 },
         { "clearwater","Clearwater",       "Transformerless class A preamp","Just the microphone. Next to no colour, right up to the point of overload.",
@@ -90,7 +90,7 @@ enum Global { pModel, pInput, pRight, pColour, pOutput, pAuto, pPolarity, pHiss,
 enum { cGain = 0 };
 enum { cSingleCut = 1 };
 enum { cLatheLow = 1, cLatheHigh };
-enum { cCastFilter = 1, cCast3k, cCastBand };
+enum { cCastFilter = 1, cCastSoft, cCastBand };
 enum { cSummitCut = 1, cSummitZ };
 enum { cFoxFine = 1, cFoxFader, cFoxZ };
 enum { cThornZ = 1, cThornEq, cThornLowCut, cThornHighCut, cThornBands };
@@ -121,8 +121,8 @@ struct Table
         begin (mSingle);    add (knob ("gain", "Drive", "Drive", -20, 20, 0, "dB")); step ("cut", "Low Cut", "Low cut", { "Off", "40", "80", "160" }, 0);
         begin (mMeasure);   gain (16, 76, 1, 46);
         begin (mLathe);     gain (10, 76, 6, 46); step ("lc", "Low Cut", "Low cut", { "Off", "30", "60", "120" }, 0); step ("hc", "High Cut", "High cut", { "Off", "15k", "12k", "10k", "8k" }, 0);
-        begin (mBroadcast); gain (10, 76, 6, 46); step ("filter", "Low Filter", "Low filter", { "Off", "120", "300", "Both" }, 0); tog ("low3k", "3 kHz Low Pass", "3k only"); tog ("band", "Band Limit", "Band limit", true);
-        begin (mSummit);    gain (0, 80, 2, 46); step ("cut", "Low Cut", "Low cut", { "Off", "120" }, 0); tog ("lowz", "Low Impedance", "Low Z");
+        begin (mBroadcast); gain (10, 76, 6, 46); step ("filter", "Low Filter", "Low filter", { "Off", "120", "300", "Both" }, 0); tog ("soft", "Soft Top", "Soft top"); tog ("band", "Band Limit", "Band limit", true);
+        begin (mSummit);    gain (20, 80, 2, 46); step ("cut", "Low Cut", "Low cut", { "Off", "120" }, 0); tog ("lowz", "Low Impedance", "Low Z");
         begin (mFoxglove);  gain (20, 50, 5, 40); add (knob ("fine", "Fine", "Fine", -10, 10, 0, "dB")); add (knob ("fader", "Fader", "Fader", 0, 10, 6.5f, "")); tog ("lowz", "Low Impedance", "Low Z");
         begin (mClearwater);gain (15, 70, 5, 40);
         begin (mThorn3);   gain (10, 80, 5, 45); tog ("lowz", "Low Impedance", "Low Z"); tog ("eq", "EQ In", "EQ", true);
@@ -245,7 +245,7 @@ inline int bands (int m, const float* v, double heat, Protos& out)
             put (true, highPass1 (10)); put (true, lowPass (between (45000, 30000)));
             put (on (cCastBand), highPass (40)); put (on (cCastBand), lowPass (15000));
             const int f = (int) std::lround (v[cCastFilter]);
-            put (f == 1 || f == 3, highPass1 (120)); put (f == 2 || f == 3, highPass1 (300)); put (on (cCast3k), lowPass (3000));
+            put (f == 1 || f == 3, highPass1 (120)); put (f == 2 || f == 3, highPass1 (300)); put (on (cCastSoft), lowPass1 (8660));      // starts at 3 kHz, 6 dB down at 15 kHz
             break;
         }
         case mSummit:    put (true, highPass1 (14)); put (true, lowPass (between (45000, 24000), 0.75)); put (hz (cSummitCut) > 0, highPass1 (120)); lowZ (cSummitZ); break;
@@ -554,9 +554,9 @@ inline const std::vector<Preset>& presets()
         { mLathe,      "Tighten the low end",       { { "lc", 1 }, { "hc", 1 } } },
         { mLathe,      "Ready for vinyl",           { { "lc", 2 }, { "hc", 2 }, { "gain", 5 } } },
         { mBroadcast,  "Radio play voice",          { { "gain", 7 }, { "filter", 1 } } },
-        { mBroadcast,  "Field telephone",           { { "gain", 9 }, { "filter", 3 }, { "low3k", 1 }, { "colour", 300 } } },
-        { mSummit,     "Electric guitar, climbing", { { "gain", 29 }, { "colour", 200 } } },
-        { mSummit,     "Synth, soft crush",         { { "gain", 34 }, { "colour", 300 } } },
+        { mBroadcast,  "Old wireless",              { { "gain", 9 }, { "filter", 3 }, { "soft", 1 }, { "colour", 300 } } },
+        { mSummit,     "Electric guitar, climbing", { { "gain", 19 }, { "colour", 200 } } },
+        { mSummit,     "Synth, soft crush",         { { "gain", 24 }, { "colour", 300 } } },
         { mFoxglove,   "Vocal, up front",           { { "gain", 5 }, { "fine", 2 }, { "colour", 150 } } },
         { mFoxglove,   "Drums, larger than life",   { { "gain", 6 }, { "fine", 6 }, { "colour", 250 } } },
         { mClearwater, "Just the microphone",       {} },

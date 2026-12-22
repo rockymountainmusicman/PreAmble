@@ -35,26 +35,26 @@ inline Theme themeOf (int m)
 }
 struct Fonts
 {
-    juce::Typeface::Ptr title, caps, small;
+    juce::Typeface::Ptr title, caps, label;
     Fonts()
     {
         using namespace fontdata;
         title = juce::Typeface::createSystemTypefaceFor (abril, sizeof abril);
         caps  = juce::Typeface::createSystemTypefaceFor (spectral, sizeof spectral);
-        small = juce::Typeface::createSystemTypefaceFor (barlow, sizeof barlow);
+        label = juce::Typeface::createSystemTypefaceFor (barlow, sizeof barlow);
     }
     static juce::Font of (const juce::Typeface::Ptr& t, float h) { return juce::Font (juce::FontOptions (t).withHeight (h)); }
 };
 struct Look final : juce::LookAndFeel_V4
 {
-    juce::Font getComboBoxFont (juce::ComboBox&) override { return Fonts::of (fonts.small, 16); }
-    juce::Font getTextButtonFont (juce::TextButton&, int) override { return Fonts::of (fonts.small, 16); }
-    juce::Font getPopupMenuFont() override { return Fonts::of (fonts.small, 17); }
+    juce::Font getComboBoxFont (juce::ComboBox&) override { return Fonts::of (fonts.label, 16); }
+    juce::Font getTextButtonFont (juce::TextButton&, int) override { return Fonts::of (fonts.label, 16); }
+    juce::Font getPopupMenuFont() override { return Fonts::of (fonts.label, 17); }
     const Fonts& fonts;
     explicit Look (const Fonts& f) : fonts (f)
     {
         using namespace colour;
-        setDefaultSansSerifTypeface (f.small);
+        setDefaultSansSerifTypeface (f.label);
         setColour (juce::ComboBox::backgroundColourId, paper);      setColour (juce::ComboBox::textColourId, ink);   setColour (juce::ComboBox::outlineColourId, ink); setColour (juce::ComboBox::arrowColourId, ink);
         setColour (juce::TextButton::buttonColourId, paper);        setColour (juce::TextButton::textColourOffId, ink); setColour (juce::TextButton::textColourOnId, ink);
         setColour (juce::PopupMenu::backgroundColourId, paper);     setColour (juce::PopupMenu::textColourId, ink);  setColour (juce::PopupMenu::headerTextColourId, ink.withAlpha (0.6f));
@@ -223,7 +223,7 @@ inline juce::String helpText (int id)
     if (local == "pad") return "20 dB less into the preamp";
     if (local == "lowz") return "A heavier load on the microphone: slightly softer highs";
     if (local == "band") return "The broadcast band limits, 40 Hz to 15 kHz";
-    if (local == "low3k") return "Removes everything above 3 kHz";
+    if (local == "soft") return "A gentle roll-off from 3 kHz, 6 dB down at 15 kHz";
     if (local == "eq") return "Switches the EQ bands in and out; the cuts stay";
     if (local == "lmq" || local == "hmq") return "A narrower band";
     if (local == "lb" || local == "hb") return "A bell in place of the shelf";
@@ -260,7 +260,7 @@ public:
         const auto m = centre(); const float r = d * 0.5f, angle = ((float) valueToProportionOfLength (getValue()) * 2 - 1) * kSweep;
         g.setColour (lettering);
         const int n = marks.isEmpty() ? 11 : marks.size(); const float size = d > 70 ? 12.5f : 10.5f;
-        g.setFont (Fonts::of (fonts.small, size));
+        g.setFont (Fonts::of (fonts.label, size));
         for (int i = 0; i < n; ++i)
         {
             const float a = ((float) i / (float) (n - 1) * 2 - 1) * kSweep; const bool named = marks.isEmpty() ? i % 5 == 0 : marks[i].isNotEmpty(), here = c.kind == Kind::step && i == (int) std::lround (getValue());
@@ -397,7 +397,7 @@ public:
         g.setColour (ink); for (int d = -48; d <= 0; d += 12) { const float y = bar.getBottom() - bar.getHeight() * ((float) d + 60) / 66; g.drawLine (bar.getRight() + 4, y, bar.getRight() + (d == 0 ? 11.0f : 8.0f), y, d == 0 ? 1.8f : 1.0f); }
         for (float y = bar.getY() + 2; y < bar.getBottom(); y += 3) g.fillRect (bar.getX(), y, bar.getWidth(), 0.8f);      // engraved
         g.setFont (Fonts::of (fonts.title, 12.5f)); g.drawText (name, label, juce::Justification::centred, false);
-        g.setColour (highest > 0 ? hot : ink); g.setFont (Fonts::of (fonts.small, 12)); g.drawText (highest < -99 ? juce::String ("-") : juce::String (highest, 1), top, juce::Justification::centred, false);
+        g.setColour (highest > 0 ? hot : ink); g.setFont (Fonts::of (fonts.label, 12)); g.drawText (highest < -99 ? juce::String ("-") : juce::String (highest, 1), top, juce::Justification::centred, false);
     }
 private:
     const juce::String name; const Fonts& fonts; float shown = -100, highest = -100;
@@ -418,7 +418,7 @@ inline std::vector<Place> placesOf (int m)
         case mSingle:     return { { o (cGain), 260, 312, 116 }, { o (cSingleCut), 740, 312, 84 } };
         case mMeasure:    return { { o (cGain), 260, 312, 124 } };
         case mLathe:      return { { o (cGain), 250, 312, 116 }, { o (cLatheLow), 672, 312, 80 }, { o (cLatheHigh), 838, 312, 80 } };
-        case mBroadcast:  return { { o (cGain), 250, 312, 116 }, { o (cCastFilter), 700, 312, 84 }, { o (cCast3k), 856, 288, 0 }, { o (cCastBand), 856, 334, 0 } };
+        case mBroadcast:  return { { o (cGain), 250, 312, 116 }, { o (cCastFilter), 700, 312, 84 }, { o (cCastSoft), 856, 288, 0 }, { o (cCastBand), 856, 334, 0 } };
         case mSummit:     return { { o (cGain), 260, 312, 124 }, { o (cSummitCut), 700, 312, 76 }, { o (cSummitZ), 850, 312, 0 } };
         case mFoxglove:   return { { o (cGain), 190, 312, 108 }, { o (cFoxFine), 344, 312, 70 }, { o (cFoxFader), 672, 312, 96 }, { o (cFoxZ), 838, 312, 0 } };
         case mClearwater: return { { o (cGain), 260, 312, 124 } };
