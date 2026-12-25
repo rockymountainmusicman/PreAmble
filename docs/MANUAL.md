@@ -58,6 +58,6 @@ bands get narrower as you push them. *EQ* takes the bands out and leaves the cut
   untouched copy of the same track, expect the very top of the highs to dull a little.
 - At 44.1 and 48 kHz, driving the solid state models far into clipping with very bright material leaves some aliasing. Working at
   96 kHz reduces it.
-- Presets: 24 come with the plugin. **Save** keeps your own in Documents / uFx Presets / PreAmble. A factory preset leaves Input and
+- Presets: 24 come with the plugin. **Save** keeps your own in Documents / Umberfield Presets / PreAmble. A factory preset leaves Input and
   Right where they are.
 - Every model remembers its own settings while you try the others.

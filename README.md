@@ -1,6 +1,6 @@
 # PreAmble
 
-Eleven microphone preamps in one plugin, by uFx Audio. VST3 and a standalone app for Windows, Mac and Linux, and an Audio Unit
+Eleven microphone preamps in one plugin, by Umberfield Audio. VST3 and a standalone app for Windows, Mac and Linux, and an Audio Unit
 for the Mac. PreAmble is a working title.
 
 - [The manual](docs/MANUAL.md)
@@ -25,8 +25,8 @@ eleven panels to PNG and checks presets, saved state and mono.
 
 Every push builds all three on GitHub. Open the run under **Actions** and download from its artifacts:
 
-- **PreAmble-Windows** (from *Build*): run `PreAmble-Setup.exe`. The VST3 goes to `C:\Program Files\Common Files\VST3\uFx Audio`,
-  the app to `C:\Program Files\uFx Audio`, with a Desktop shortcut if you want one. The app offers ASIO drivers.
+- **PreAmble-Windows** (from *Build*): run `PreAmble-Setup.exe`. The VST3 goes to `C:\Program Files\Common Files\VST3\Umberfield Audio`,
+  the app to `C:\Program Files\Umberfield Audio`, with a Desktop shortcut if you want one. The app offers ASIO drivers.
 - **PreAmble-Mac** (from *Build Mac*): open `PreAmble-Mac.pkg`, for Intel and Apple Silicon, macOS 11 or later. It is not signed
   with an Apple developer account, so the first time macOS blocks it: open *System Settings > Privacy & Security* and click
   *Open Anyway*.
