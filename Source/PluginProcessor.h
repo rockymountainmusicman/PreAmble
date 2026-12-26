@@ -3,13 +3,14 @@
 // PreAmble as a plugin: the engine (PreambleEngine.h) under host parameters, with Face as its editor.
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "dsp/PreambleEngine.h"
+#include "bookends/Bookends.h"
 
 class PreambleProcessor final : public juce::AudioProcessor
 {
 public:
     PreambleProcessor();
 
-    void prepareToPlay (double sampleRate, int blockSize) override { pull(); engine.prepare (sampleRate); right.assign ((size_t) std::max (1, blockSize), 0.0f); }
+    void prepareToPlay (double sampleRate, int blockSize) override { bookends.prepare (sampleRate); pull(); engine.prepare (sampleRate); right.assign ((size_t) std::max (1, blockSize), 0.0f); }
     void releaseResources() override {}
     bool isBusesLayoutSupported (const BusesLayout& l) const override
     {
@@ -36,6 +37,7 @@ public:
 
     preamble::Processor engine;
     juce::AudioProcessorValueTreeState state;
+    umberfield::Bookends bookends { *this, state };   // the pedal's booster and Fetzer Valve, around the whole plugin
     std::vector<juce::RangedAudioParameter*> params;
 
     // the host parameters onto the engine (each block)

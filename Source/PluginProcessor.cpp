@@ -1,6 +1,7 @@
 #include "PluginProcessor.h"
 #include "PreambleFace.h"
 #include "UserPresets.h"
+#include "bookends/BookendsStrip.h"
 
 juce::AudioProcessorValueTreeState::ParameterLayout PreambleProcessor::layout()
 {
@@ -31,7 +32,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout PreambleProcessor::layout()
 PreambleProcessor::PreambleProcessor()
     : AudioProcessor (BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo(), true)
                                        .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
-      state (*this, nullptr, "PreAmble", layout())
+      state (*this, nullptr, "PreAmble", umberfield::Bookends::with (layout()))
 {
     for (auto& c : preamble::table().c) params.push_back (state.getParameter (c.id));
     pull();
@@ -39,6 +40,7 @@ PreambleProcessor::PreambleProcessor()
 
 void PreambleProcessor::processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffer&)
 {
+    const auto bookended = bookends.around (b);
     juce::ScopedNoDenormals noDenormals;
     pull();
     const int n = b.getNumSamples();
@@ -64,6 +66,7 @@ void PreambleProcessor::getStateInformation (juce::MemoryBlock& dest)
 }
 void PreambleProcessor::setStateInformation (const void* data, int size)
 {
+    bookends.off();   // songs from before Bookends open without it
     if (auto x = getXmlFromBinary (data, size)) if (x->hasTagName (state.state.getType())) state.replaceState (juce::ValueTree::fromXml (*x));
 }
 
@@ -113,4 +116,4 @@ struct Editor final : juce::AudioProcessorEditor
 };
 }
 
-juce::AudioProcessorEditor* PreambleProcessor::createEditor() { return new Editor (*this); }
+juce::AudioProcessorEditor* PreambleProcessor::createEditor() { return umberfield::withBookends (new Editor (*this), state); }
