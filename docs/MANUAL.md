@@ -1,6 +1,6 @@
 # PreAmble manual
 
-PreAmble puts a recorded track through one of eleven microphone preamps. Each model has its own gain range, response, headroom
+PreAmble puts a recorded track through one of twelve microphone preamps. Each model has its own gain range, response, headroom
 and way of distorting. All of them are original designs in the spirit of a kind of studio preamp.
 
 ## Quick start
@@ -37,6 +37,10 @@ Point at a knob to read its value. Double-click it to reset it. The In and Out m
   the highs off gently from 3 kHz. *Band limit* is the broadcast range, 40 Hz to 15 kHz: switch it off for the full range.
 - **Alderhaus Summit.** Up to 80 dB of gain, and the most colour at the top of it.
 
+**Cumberland 57** is a valve broadcast desk, the preamp that goes with the desk of the same name in Modular DAW. It is open on top,
+with a little presence, and lets go of everything below 20 Hz. Its valves add a round second harmonic. *Push* works them 6 dB
+harder for the same output level. For the desk's tone without the grit, turn Colour down.
+
 **The solid state models**
 
 - **Foxglove Desk.** A forward transistor desk with a rising top and odd harmonics. *Gain* steps by 5 dB, *Fine* fills in between,
@@ -58,6 +62,6 @@ bands get narrower as you push them. *EQ* takes the bands out and leaves the cut
   untouched copy of the same track, expect the very top of the highs to dull a little.
 - At 44.1 and 48 kHz, driving the solid state models far into clipping with very bright material leaves some aliasing. Working at
   96 kHz reduces it.
-- Presets: 24 come with the plugin. **Save** keeps your own in Documents / Umberfield Presets / PreAmble. A factory preset leaves Input and
+- Presets: 27 come with the plugin. **Save** keeps your own in Documents / Umberfield Presets / PreAmble. A factory preset leaves Input and
   Right where they are.
 - Every model remembers its own settings while you try the others.

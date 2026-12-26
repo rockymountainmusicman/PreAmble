@@ -30,6 +30,7 @@ inline Theme themeOf (int m)
     static const std::array<Theme, kModels> t { {
         { 0xffb0beb6, 0xff1e2126 }, { 0xffbcc1c0, 0xff1e2126 }, { 0xffc6c3b2, 0xff1e2126 }, { 0xffa9bab4, 0xff1e2126 }, { 0xffb9c0ae, 0xff1e2126 },
         { 0xffc6aeb4, 0xff1e2126 }, { 0xffb3c4cc, 0xff1e2126 }, { 0xffa7b2be, 0xff1e2126 }, { 0xff94a3b3, 0xff1e2126 }, { 0xff2b3038, 0xffe9e6dc }, { 0xff4a3c37, 0xffe9e6dc },
+        { 0xff2f4746, 0xffe9e6dc },
     } };
     return t[(size_t) m];
 }
@@ -188,6 +189,16 @@ inline void drawEmblem (juce::Graphics& g, int m, juce::Rectangle<float> box, ju
             else { juce::Path moon; moon.startNewSubPath (58, 8); moon.cubicTo (86, 12, 86, 50, 58, 52); moon.cubicTo (72, 42, 72, 18, 58, 8); moon.closeSubPath(); shape (moon, lit); if (fine) for (P q : { P (22, 16), P (36, 30), P (88, 14) }) { g.setColour (lit); g.fillEllipse (q.x - 1.8f, q.y - 1.8f, 3.6f, 3.6f); } }
             juce::Path p; p.startNewSubPath (2, 92); p.lineTo (2, 64); p.lineTo (18, 52); p.lineTo (30, 62); p.lineTo (46, 44); p.lineTo (62, 64); p.lineTo (76, 54); p.lineTo (98, 72); p.lineTo (98, 92); p.closeSubPath(); shape (p, fill); hatch (50, 92, 66, 88, 6); break;
         }
+        case mCumberland:       // a riverboat
+        {
+            for (float x : { 30.0f, 44.0f }) { juce::Path c; c.addRectangle (x, 16, 8, 30); shape (c, fill); juce::Path top; top.addRectangle (x - 3, 11, 14, 6); shape (top, line); }
+            juce::Path cabin; cabin.addRectangle (20, 44, 46, 13); shape (cabin, fill); juce::Path deck; deck.addRectangle (12, 57, 60, 14); shape (deck, fill);
+            for (int i = 0; i < (fine ? 5 : 3); ++i) { const float x = fine ? 17.0f + 10.5f * (float) i : 18.0f + 17.0f * (float) i; juce::Path win; win.addRectangle (x, 61, fine ? 6.0f : 9.0f, 6); g.setColour (lit); g.fillPath (win); if (fine) { g.setColour (line); g.strokePath (win, juce::PathStrokeType (1.3f)); } }
+            juce::Path hull; hull.startNewSubPath (4, 71); hull.lineTo (76, 71); hull.lineTo (74, 84); hull.lineTo (14, 84); hull.closeSubPath(); shape (hull, fill); hatch (24, 72, 74, 82, 4);
+            disc ({ 80, 66 }, 17, lit); for (int i = 0; i < 4; ++i) { const float a = 0.7854f * (float) i; stroke (turned ({ 80, 66 }, a, 17), turned ({ 80, 66 }, a, -17), 0.7f); }
+            for (int i = 0; i < (fine ? 2 : 1); ++i) { g.setColour (line); cutLine (g, { 2.0f + 8 * (float) i, 90.0f + 6 * (float) i }, { 98.0f - 8 * (float) i, 90.0f + 6 * (float) i }, w * 1.2f); }
+            break;
+        }
         default: break;
     }
 }
@@ -219,6 +230,7 @@ inline juce::String helpText (int id)
     if (s == "polarity") return "Flips the signal upside down";
     if (s == "hiss") return "Adds the noise a real unit has at this gain";
     if (s == "classic_tap") return "Works the amplifier 9.5 dB harder for the same output level";
+    if (local == "push") return "6 dB harder into the valves for the same output level";
     if (local == "gain") return "Gain. The higher it is, the harder the circuit works and the more colour it adds";
     if (local == "pad") return "20 dB less into the preamp";
     if (local == "lowz") return "A heavier load on the microphone: slightly softer highs";
@@ -431,6 +443,7 @@ inline std::vector<Place> placesOf (int m)
                      { o (c4Hm), 762, 258, 54 }, { o (c4HmF), 762, 368, 50 }, { o (c4HmQ), 762, 438, 0 }, { o (c4High), 882, 258, 54 }, { o (c4HighF), 882, 368, 50 }, { o (c4HighBell), 882, 438, 0 } };
         case mModern:     return { { o (cGain), 260, 312, 124 }, { o (cRidgePad), 740, 312, 0 } };
         case mClassic:    return { { o (cGain), 260, 312, 124 }, { o (cRidgePad), 740, 288, 0 }, { o (cRidgeTap), 740, 336, 0 } };
+        case mCumberland: return { { o (cGain), 260, 312, 124 }, { o (cCumbPush), 740, 312, 0 } };
         default:          return {};
     }
 }
@@ -506,7 +519,7 @@ private:
         g.fillAll (fog);
         for (int i = 0; i < 900; ++i) { const float x = rnd.nextFloat() * W, y = rnd.nextFloat() * H; g.setColour ((i & 1 ? ink : paper).withAlpha (0.05f)); g.fillRect (x, y, 20 + 90 * rnd.nextFloat(), 1.0f); }
         g.setColour (ink); g.setFont (Fonts::of (fonts.title, 32)); g.drawText ("PreAmble", 18, 6, 180, 38, juce::Justification::centredLeft, false);
-        g.setFont (Fonts::of (fonts.caps, 13)); g.drawText ("Eleven Microphone Preamps", 148, 14, 240, 24, juce::Justification::centredLeft, false);
+        g.setFont (Fonts::of (fonts.caps, 13)); g.drawText ("Twelve Microphone Preamps", 148, 14, 240, 24, juce::Justification::centredLeft, false);
 
         // the panel: a wooden frame with an arched top, a painted plate inside
         const juce::Rectangle<float> frame (16, 116, W - 32, 366); const auto outer = arched (frame, 26), inner = arched (frame.reduced (17).withTrimmedBottom (-2), 24), rule = arched (frame.reduced (23).withTrimmedBottom (-2), 23);

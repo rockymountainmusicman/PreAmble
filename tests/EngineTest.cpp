@@ -66,7 +66,7 @@ int main (int argc, char** argv)
             }
         }
         const auto low = at (m, 1000, 4), rated = at (m, 1000, info.clip), bass = at (m, 50, 12), over = at (m, 1000, info.clip + 6);
-        CHECK (rated.thd < 3.0, "%s: usable at rated level (%.2f%%)", name, rated.thd);
+        CHECK (rated.thd < (m == mCumberland ? 5.0 : 3.0), "%s: usable at rated level (%.2f%%)", name, rated.thd);
         CHECK (over.thd > 4 * rated.thd || over.thd > 5, "%s: clips past it (%.2f%% to %.2f%%)", name, rated.thd, over.thd);
         {
             auto p = make (m);
@@ -106,6 +106,7 @@ int main (int argc, char** argv)
 
     // ---- what makes each one itself
     CHECK (at (mSingle, 1000, 12).h2 > 2 * at (mSingle, 1000, 12).h3, "the single valve leans on the 2nd harmonic");
+    CHECK (at (mCumberland, 1000, 12).h2 > 3 * at (mCumberland, 1000, 12).h3, "the valve desk leans on the 2nd harmonic");
     CHECK (at (mFoxglove, 1000, 20).h3 > 3 * at (mFoxglove, 1000, 20).h2, "the transistor desk leans on the 3rd");
     CHECK (at (mClassic, 1000, 4).h2 > at (mClassic, 1000, 4).h3 && at (mClassic, 1000, 30).h3 > at (mClassic, 1000, 30).h2, "the early op-amp: 2nd when quiet, 3rd when loud");
     CHECK (at (mClearwater, 1000, 20).thd < 0.003, "Clearwater stays clean (%.4f%%)", at (mClearwater, 1000, 20).thd);
@@ -139,6 +140,12 @@ int main (int argc, char** argv)
     CHECK (resp (mThorn4, { { c4Lm, 12 }, { c4LmQ, 1 } }, 200) < resp (mThorn4, { { c4Lm, 12 } }, 200) - 1, "Hi-Q is narrower");
     CHECK (resp (mThorn4, { { c4High, 10 }, { c4HighF, 4 } }, 18000) > 5, "high shelf");
     CHECK (resp (mThorn3, { { c3High, 10 }, { cThornEq, 0 } }, 15000) == 0, "EQ out");
+    {   // Cumberland 57: the desk's measured tone, against 1 kHz
+        auto p = make (mCumberland); const double mid = p->responseDb (1000);
+        for (auto [hz, want] : { std::pair { 40.0, 0.04 }, { 100.0, 0.13 }, { 500.0, -0.07 }, { 2000.0, 0.34 }, { 4000.0, 0.50 }, { 8000.0, 0.18 }, { 12500.0, 0.59 }, { 16000.0, 0.84 }, { 20000.0, 0.93 } })
+            CHECK (std::abs (p->responseDb (hz) - mid - want) < 0.2, "Cumberland 57 at %g Hz: %.2f dB, the desk %.2f", hz, p->responseDb (hz) - mid, want);
+        CHECK (p->responseDb (10) - mid < -18, "and lets go below 20 Hz (%.1f)", p->responseDb (10) - mid);
+    }
     for (auto& c : table().c) if (c.kind == Kind::step && c.unit != "dB" && c.id != "model") for (size_t i = 1; i < c.steps.size(); ++i)
         CHECK (c.steps[i] == "Both" || i == 1 || (stepValue (c, (float) i) > stepValue (c, (float) i - 1)) == (stepValue (c, 2) > stepValue (c, 1)), "%s: position %zu reads %g", c.id.c_str(), i, stepValue (c, (float) i));
 
@@ -149,11 +156,26 @@ int main (int argc, char** argv)
         p = make (mModern); p->set (pRight, 6); restart (*p); const auto lr = run (*p, x); CHECK (std::abs (db (tone (lr.second, 1000), tone (lr.first, 1000)) - 6) < 0.1, "right offset");
         p = make (mClassic); setLocal (*p, cRidgeTap, 1); restart (*p); CHECK (std::abs (db (tone (run (*p, x).first, 1000), 0.05)) < 0.3, "the low tap keeps the level");
         p = make (mClassic); setLocal (*p, cRidgeTap, 1); restart (*p); CHECK (distortion (run (*p, sine (1000, 1.5, dbuToPeak (24))).first, 1000).thd > 1.5 * at (mClassic, 1000, 24).thd, "and pushes the amplifier");
+        p = make (mCumberland); setLocal (*p, cCumbPush, 1); restart (*p); CHECK (std::abs (db (tone (run (*p, x).first, 1000), 0.05)) < 0.3, "Push keeps the level");
+        { p = make (mCumberland); setLocal (*p, cCumbPush, 1); restart (*p); const double pushed = distortion (run (*p, sine (1000, 1.5, dbuToPeak (4))).first, 1000).h2, plain = at (mCumberland, 1000, 4).h2;
+          CHECK (pushed > 1.7 * plain && pushed < 2.4 * plain, "and doubles the 2nd harmonic (%.3f%% to %.3f%%)", plain, pushed); }
         p = make (mSingle); p->set (pColour, 0); restart (*p); CHECK (distortion (run (*p, sine (50, 1.5, dbuToPeak (4))).first, 50).thd < 0.02, "Colour 0 is clean below clipping");
         p = make (mBroadcast); p->set (pHiss, 1); p->set (param (mBroadcast, cGain), 11); p->set (pAuto, 0); restart (*p);
         const auto h = run (*p, Buf (48000, 0.0f)).first; double e = 0; for (auto s : h) e += (double) s * s; const double got = 10 * std::log10 (e / 48000) + 3.01, want = -121 + 76 - 22;
         CHECK (std::abs (got - want) < 2, "hiss is at its rated level (%.1f dBFS, %.1f)", got, want);
         p = make (mSingle); const auto q = run (*p, Buf (4800, 0.0f)).first; bool zero = true; for (auto s : q) zero = zero && std::abs (s) < 1e-7f; CHECK (zero, "silence in, silence out");
+    }
+    // ---- little or no Colour is clean, not noisy: dark, busy sound stays as smooth as it is with a little Colour
+    for (int m = 0; m < kModels; ++m)
+    {
+        auto rough = [m] (float colour)
+        {
+            auto p = make (m); p->set (pColour, colour); restart (*p); Buf x (48000); double b = 0; std::uint32_t s = 3;
+            for (auto& v : x) { s = s * 1664525u + 1013904223u; b = 0.98 * b + 0.02 * (double) (std::int32_t) s / 2147483648.0; v = (float) (3 * b); }
+            const auto o = run (*p, x).first;
+            double e = 0; for (size_t i = 24000; i < o.size(); ++i) { const double d = (double) o[i] - 2.0 * o[i - 1] + o[i - 2]; e += d * d; } return std::sqrt (e);
+        };
+        const double usual = rough (5); for (float colour : { 0.0f, 0.1f, 0.5f, 2.0f }) CHECK (std::abs (db (rough (colour), usual)) < 0.5, "%s: Colour %g%% is smooth (%+.1f dB)", models()[(size_t) m].name, colour, db (rough (colour), usual));
     }
     // ---- knobs, switches and model changes do not click: while a low note plays, no sudden step
     for (int m = 0; m < kModels; ++m)

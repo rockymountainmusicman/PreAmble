@@ -1,6 +1,6 @@
 # PreAmble
 
-Eleven microphone preamps in one plugin, by Umberfield Audio. VST3 and a standalone app for Windows, Mac and Linux, and an Audio Unit
+Twelve microphone preamps in one plugin, by Umberfield Audio. VST3 and a standalone app for Windows, Mac and Linux, and an Audio Unit
 for the Mac. PreAmble is a working title.
 
 - [The manual](docs/MANUAL.md)
@@ -15,7 +15,7 @@ CMake 3.22 or later and a C++20 compiler. JUCE 8.0.12 is fetched by itself.
     ctest --test-dir build -C Release --output-on-failure
 
 `EngineTest` measures every model and needs no JUCE. `cmake --build build --target FaceShots` makes a program that draws the
-eleven panels to PNG and checks presets, saved state and mono.
+twelve panels to PNG and checks presets, saved state and mono.
 
 - `Source/dsp/PreambleEngine.h` the models, their controls and presets
 - `Source/dsp/Filters.h`, `Source/dsp/Adaa.h` filters that keep their shape near Nyquist, and curves without oversampling

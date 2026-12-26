@@ -59,6 +59,11 @@ int main (int argc, char** argv)
         juce::AudioProcessor::BusesLayout l; l.inputBuses.add (juce::AudioChannelSet::mono()); l.outputBuses.add (juce::AudioChannelSet::stereo()); PreambleProcessor c; CHECK (c.setBusesLayout (l), "mono into stereo is allowed"); c.prepareToPlay (48000, 512);
         juce::AudioBuffer<float> two (2, 512); two.clear(); for (int i = 0; i < 512; ++i) two.setSample (0, i, (float) (0.2 * std::sin (0.05 * i))); c.processBlock (two, midi); CHECK (two.getMagnitude (1, 0, 512) > 0.05f, "a mono track fills both sides");
     }
+    {   // automation saved when there were eleven models still finds them, and the twelfth has a place of its own
+        auto* q = a.params[pModel]; auto at = [&] (float v) { q->setValue (v); return (int) std::lround (q->convertFrom0to1 (q->getValue())); };
+        for (int m = 0; m < 11; ++m) CHECK (at ((float) m / 10.0f) == m && q->convertTo0to1 ((float) m) == (float) m / 10.0f, "automation: model " + juce::String (m));
+        CHECK (at (q->convertTo0to1 ((float) mCumberland)) == mCumberland && q->getValueForText ("Cumberland 57") == q->convertTo0to1 ((float) mCumberland), "automation: the newest model");
+    }
     {   // what the moving parts of the panel cost
         const auto t = juce::Time::getMillisecondCounterHiRes(); for (int i = 0; i < 20; ++i) ed->createComponentSnapshot (ed->getLocalBounds(), true, 1.0f); std::printf ("the whole face draws in %.1f ms\n", (juce::Time::getMillisecondCounterHiRes() - t) / 20);
     }

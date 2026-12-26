@@ -1,6 +1,6 @@
 #pragma once
 
-// PreAmble by Umberfield Audio: eleven microphone preamps in one plugin. Every model is an original design in the spirit of a
+// PreAmble by Umberfield Audio: twelve microphone preamps in one plugin. Every model is an original design in the spirit of a
 // kind of studio preamp; the names and panels are Umberfield Audio's own.
 //
 // Plain C++ with no framework. Message thread: set() (atomics) and prepare(). Audio thread: process().
@@ -27,7 +27,7 @@ constexpr double kFullScaleDbu = 22.0;
 inline double dbuToPeak (double dbu) { return dbToGain (dbu - kFullScaleDbu); }
 
 // ---------------------------------------------------------------- the models
-enum Model { mSingle, mMeasure, mLathe, mBroadcast, mSummit, mFoxglove, mClearwater, mThorn3, mThorn4, mModern, mClassic, kModels };
+enum Model { mSingle, mMeasure, mLathe, mBroadcast, mSummit, mFoxglove, mClearwater, mThorn3, mThorn4, mModern, mClassic, mCumberland, kModels };      // saved songs hold these numbers: a new model goes last
 
 struct ModelInfo
 {
@@ -70,6 +70,8 @@ inline const std::array<ModelInfo, kModels>& models()
           40, 10, 65, 30, 0.90, 0.02, 0.0, 0.040, 0.050, 28, 0.30, 28, 0.7, 1.6, -129 },
         { "classic",   "Ridgeline Classic","Discrete op-amp preamp, early type", "The older, darker brother: more gain, a softer top and an output tap to push it with.",
           50, 34, 69, 31, 0.88, 0.03, 0.0, 0.060, 0.070, 28, 0.45, 28, 0.7, 1.8, -127.5 },
+        { "cumberland","Cumberland 57",    "Valve broadcast desk",          "Open on top and round underneath: single-ended valves, with a Push to work them harder.",
+          45, 20, 70, 22, 0.50, 0.12, 0.25, 2.10, 0.31, 16, 0.40, 12, 0.6, 2.0, -121 },
     } };
     return m;
 }
@@ -97,6 +99,7 @@ enum { cThornZ = 1, cThornEq, cThornLowCut, cThornHighCut, cThornBands };
 enum { c3LowF = cThornBands, c3Low, c3MidF, c3Mid, c3High };
 enum { c4LowF = cThornBands, c4Low, c4LowBell, c4LmF, c4Lm, c4LmQ, c4HmF, c4Hm, c4HmQ, c4HighF, c4High, c4HighBell };
 enum { cRidgePad = 1, cRidgeTap };
+enum { cCumbPush = 1 };
 constexpr int kMaxLocal = 20;
 
 struct Table
@@ -138,6 +141,7 @@ struct Table
                             step ("hf", "High Freq", "High freq", { "3.3k", "4.7k", "6.8k", "10k", "15k" }, 3); add (knob ("hg", "High", "High", -18, 18, 0, "dB")); tog ("hb", "High Bell", "Bell");
         begin (mModern);    add (knob ("gain", "Gain", "Gain", 10, 65, 40, "dB")); tog ("pad", "Pad 20 dB", "Pad 20");
         begin (mClassic);   add (knob ("gain", "Gain", "Gain", 34, 69, 50, "dB")); tog ("pad", "Pad 20 dB", "Pad 20"); tog ("tap", "Low Output Tap", "Low tap");
+        begin (mCumberland);gain (20, 70, 5, 45); tog ("push", "Push", "Push");
         first[kModels] = (int) c.size();
     }
 
@@ -192,7 +196,7 @@ inline double faderDb (double v) { return v < 0.05 ? -120.0 : 40.0 * std::log10 
 struct Levels
 {
     double drive = 0;    // dB into the circuit, against home
-    double tap = 0;      // dB the output tap takes off after the circuit, which works that much harder for the same level
+    double tap = 0;      // dB taken off again after the circuit, which works that much harder for the same level
     double fader = 0;    // dB after it, the user's own
     double real = 0;     // the gain the hardware would be giving, for the noise
     double heat = 0;     // 0 .. 1 along the gain range: less feedback towards the top
@@ -207,6 +211,7 @@ inline Levels levelsOf (int m, const float* v)
     if ((m == mModern || m == mClassic) && v[cRidgePad] > 0.5f) g -= 20;
     l.drive = g - i.home; l.real = g;
     if (m == mClassic && v[cRidgeTap] > 0.5f) l.tap = 9.5;
+    if (m == mCumberland && v[cCumbPush] > 0.5f) l.tap = 6;
     l.heat = std::clamp ((set - i.lo) / (i.hi - i.lo), 0.0, 1.0);
     return l;
 }
@@ -272,6 +277,9 @@ inline int bands (int m, const float* v, double heat, Protos& out)
         }
         case mModern:    put (true, highPass1 (7)); put (true, lowPass (between (60000, 45000))); break;
         case mClassic:   put (true, highPass1 (4)); put (true, lowPass1 (between (60000, 31000))); break;
+        case mCumberland:                                    // transformers that let go steeply below 20 Hz, a little presence and an open top
+            put (true, highPass (25, 0.68)); put (true, highPass (18.45, 2.45)); put (true, highPass1 (20));
+            put (true, bell (3530, 0.58, 0.8)); put (true, highShelf (11400, 0.82, 0.95)); break;
         default: break;
     }
     return n;
@@ -570,6 +578,9 @@ inline const std::vector<Preset>& presets()
         { mModern,     "Rhythm guitar, bite",       { { "gain", 60 }, { "colour", 300 } } },
         { mClassic,    "Snare, pushed low tap",     { { "gain", 63 }, { "tap", 1 }, { "colour", 200 } } },
         { mClassic,    "Bass DI, firm",             { { "gain", 60 }, { "colour", 250 } } },
+        { mCumberland, "Mix bus, desk tone only",   { { "colour", 15 } } },
+        { mCumberland, "Guitar, warm desk",         { { "gain", 6 }, { "push", 1 } } },
+        { mCumberland, "Vocal, pushed valves",      { { "gain", 7 }, { "push", 1 }, { "colour", 150 } } },
     };
     return p;
 }

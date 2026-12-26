@@ -3,6 +3,37 @@
 #include "UserPresets.h"
 #include "bookends/BookendsStrip.h"
 
+namespace
+{
+// The model switch. Hosts keep automation as a position from 0 to 1, and the first eleven models sat at 0, 0.1 ... 1. They stay
+// there, so a song that automates the model still lands on the same ones, and a newer model takes a place in between.
+class ModelSwitch final : public juce::RangedAudioParameter
+{
+public:
+    ModelSwitch (const juce::ParameterID& id, const juce::String& name, juce::StringArray n) : RangedAudioParameter (id, name), names (std::move (n)),
+        range (0.0f, (float) preamble::kModels - 1, [] (float, float, float p) { return (float) modelAt (p); }, [] (float, float, float m) { return placeOf ((int) std::lround (m)); },
+               [] (float, float, float m) { return (float) std::clamp ((int) std::lround (m), 0, preamble::kModels - 1); }) {}
+    const juce::NormalisableRange<float>& getNormalisableRange() const override { return range; }
+
+private:
+    static constexpr int kPlaces = 20, kFirst = 11;                       // places 0.05 apart
+    static_assert (preamble::kModels == kFirst + 1, "give the new model a free odd place, and leave the others where they are");
+    static float placeOf (int m) { return m < kFirst ? (float) m / (float) (kFirst - 1) : 0.95f; }
+    static int modelAt (float p) { const int n = std::clamp ((int) std::lround (p * kPlaces), 0, kPlaces); return n == 19 ? preamble::mCumberland : n / 2; }
+    float getValue() const override { return value.load(); }
+    void setValue (float v) override { value.store (placeOf (modelAt (v))); }
+    float getDefaultValue() const override { return 0; }
+    int getNumSteps() const override { return kPlaces + 1; }
+    bool isDiscrete() const override { return true; }
+    juce::String getText (float v, int) const override { return names[modelAt (v)]; }
+    float getValueForText (const juce::String& t) const override { return placeOf (std::max (0, names.indexOf (t, true))); }
+
+    const juce::StringArray names;
+    const juce::NormalisableRange<float> range;
+    std::atomic<float> value { 0 };
+};
+}
+
 juce::AudioProcessorValueTreeState::ParameterLayout PreambleProcessor::layout()
 {
     using namespace preamble;
@@ -15,6 +46,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout PreambleProcessor::layout()
         if (c.kind == Kind::step)
         {
             juce::StringArray names; for (int s = 0; s < (int) c.steps.size(); ++s) names.add (valueText (i, (float) s));
+            // an Audio Unit's automation holds the model's number, which a plain choice keeps
+            if (i == pModel && juce::PluginHostType::getPluginLoadedAs() != juce::AudioProcessor::wrapperType_AudioUnit) return std::make_unique<ModelSwitch> (id, c.name, names);
             return std::make_unique<juce::AudioParameterChoice> (id, c.name, names, (int) c.def);
         }
         return std::make_unique<juce::AudioParameterFloat> (id, c.name, juce::NormalisableRange<float> (c.lo, c.hi), c.def, juce::AudioParameterFloatAttributes().withLabel (c.unit));
