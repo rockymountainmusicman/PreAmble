@@ -2,6 +2,7 @@
 //   FaceShots <folder>
 #include "PluginProcessor.h"
 #include "PreambleFace.h"
+#include "bookends/BookendsStrip.h"
 #include <cstdio>
 #include <set>
 
@@ -35,7 +36,8 @@ int main (int argc, char** argv)
 
     PreambleProcessor a; a.setPlayConfigDetails (2, 2, 48000, 512); a.prepareToPlay (48000, 512);
     auto set = [&] (PreambleProcessor& p, int id, float v) { p.params[(size_t) id]->setValueNotifyingHost (p.params[(size_t) id]->convertTo0to1 (v)); };
-    std::unique_ptr<juce::AudioProcessorEditor> ed (a.createEditor()); CHECK (ed != nullptr && ed->getWidth() >= 600, "the editor opens"); ed->setSize (Face::W, Face::H);
+    std::unique_ptr<juce::AudioProcessorEditor> whole (a.createEditor()); auto* ed = static_cast<umberfield::BookendsEditor*> (whole.get())->inside();   // the panel above the Bookends strip
+    CHECK (ed != nullptr && ed->getWidth() >= 600, "the editor opens"); whole->setSize (Face::W, Face::H + umberfield::BookendsStrip::baseHeight);
     auto* face = dynamic_cast<Face*> (ed->getChildComponent (0)); CHECK (face != nullptr, "the face");
     if (face == nullptr) return 1;
     set (a, param (mThorn4, c4Low), 5); set (a, param (mThorn4, c4Lm), -6); set (a, param (mThorn4, c4Hm), 3); set (a, param (mThorn4, c4LmQ), 1); set (a, param (mThorn3, c3Mid), 4); set (a, param (mClassic, cRidgeTap), 1); set (a, param (mSingle, cSingleCut), 2);
@@ -60,7 +62,7 @@ int main (int argc, char** argv)
     {   // what the moving parts of the panel cost
         const auto t = juce::Time::getMillisecondCounterHiRes(); for (int i = 0; i < 20; ++i) ed->createComponentSnapshot (ed->getLocalBounds(), true, 1.0f); std::printf ("the whole face draws in %.1f ms\n", (juce::Time::getMillisecondCounterHiRes() - t) / 20);
     }
-    ed.reset();
+    whole.reset();
     std::printf (fails == 0 ? "FaceShots passed\n" : "FaceShots: %d failures\n", fails);
     return fails == 0 ? 0 : 1;
 }
